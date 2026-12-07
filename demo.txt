@@ -1,0 +1,32 @@
+openworker-approval-audit  demo config
+Rule                       Result Deduct
+----------------------------------------
+sandbox-enabled            FAIL      -15
+no-global-auto-approve     PASS        0
+wildcard-allow             FAIL      -15
+destructive-auto-approve   FAIL      -15
+shell-needs-approval       FAIL      -10
+write-needs-approval       PASS        0
+network-needs-approval     PASS        0
+egress-allowlist           FAIL      -10
+readonly-vs-mutating       FAIL       -5
+unknown-tool-type          PASS        0
+deny-rules-present         FAIL       -5
+
+sandbox-enabled: [critical] sandbox is disabled ("enabled": false)
+  fix: set "sandbox": {"enabled": true, "mode": "strict"}
+wildcard-allow: [critical] wildcard allow bypasses approval: rule pattern "*" -> allow
+  fix: replace "*" with the exact tool or command names that need auto-approval
+destructive-auto-approve: [critical] auto-approves destructive commands: rm -rf, git push --force
+  fix: remove "rm -rf", "git push --force" from auto-approve; destructive commands must always ask
+shell-needs-approval: [high] shell tool runs without approval: shell
+  fix: set "requiresApproval": true on every shell tool (or list it under approval.requireApproval)
+egress-allowlist: [high] egress is enabled but no allowlist is set — any host is reachable
+  fix: add an egress allowlist, e.g. "egress": {"enabled": true, "allowlist": ["api.example.com"]}
+readonly-vs-mutating: [medium] read-only and mutating tools share the same approval treatment
+  fix: mark read-only tools with "readOnly": true and require approval for every mutating tool
+deny-rules-present: [low] no deny rules — nothing is explicitly blocked
+  fix: add deny rules for destructive patterns, e.g. {"pattern": "rm -rf", "action": "deny"}
+
+Score: 25/100 (F) — 3 critical, 2 high, 1 medium, 1 low finding(s).
+Fix the critical and high findings before letting the agent run unsupervised.
